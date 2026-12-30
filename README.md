@@ -105,6 +105,8 @@ Open `01_CNN_feature_extraction.ipynb` and set `SEISMIC_CASE` to the desired cas
 
 ### Step 4 — Run inference with pre-trained weights (fastest path)
 
+> The pre-trained weights and the notebooks correspond to the first version of the manuscript. The results of the revised manuscript are obtained with the codes in `revision/`.
+
 Open `03_inference.ipynb`. The default settings point to the pre-trained weights for the main case (`BI-BNCS_ICA100`, 2 modes, 6 DOF, hidden dim 64). Run all cells to reproduce the instantaneous frequency and damping predictions shown in the paper.
 
 ```

@@ -1,6 +1,6 @@
 # Codes of the revised manuscript
 
-Optimized implementation of ModIDL and the eleven identification methods used for comparison. All of them use the records in `../data`, the acceleration of the table as input (except SSI), and the six floor accelerations as output. ModIDL also fits the displacements, which are obtained by double integration of the accelerations.
+Optimized implementation of ModIDL and the eleven identification methods used for comparison. All of them use the records in `../data`, the acceleration of the table as input (except SSI), and the six floor accelerations as output (the ARX, RARX, TVARX, and OKID-ERA methods use their first two principal components). ModIDL also fits the displacements, which are obtained by double integration of the accelerations.
 
 ```bash
 cd revision
@@ -19,6 +19,7 @@ Records: `CNP100`, `LAC100`, `SP100`, `ICA50`, `ICA100`, `ICA140`.
 |---|---|
 | `modidl_jax.py` | ModIDL (JAX): smoothness term of the mode shapes and options of the sensitivity analysis |
 | `slope_error.py` | NRMSE and error of the slope of the isolation loop for ModIDL |
+| `sdof.py` | SDOF system with an exact tangent stiffness: generation of the records, evaluation of ModIDL, and imposed tangent frequency (instructions in the file) |
 | `figures.py` | Responses, frequencies, damping ratios, mode shapes, isolation loops, and tangent stiffness |
 | `table1.py` | Sensitivity analysis: runs and summary table |
 | `results/` | Identified parameters and reconstructed responses of the six records: baseline configuration, seed 0 |
@@ -61,3 +62,9 @@ Notes
 - The loss uses the squared error of each window divided by the variance of the measured signal.
 - The channels of the ICA records are stored in the opposite order in `../data`; `data.py` corrects it.
 - Results change slightly between runs and computers because of rounding. Seeds are set with `--seed`.
+
+## Meaning of the identified parameters
+
+The identified frequency and damping ratio are equivalent instantaneous modal parameters. They are related to the tangent stiffness and to the dissipated energy, but they are not the values that an eigenvalue analysis of the tangent system would give at each time step. The tangent stiffness is the slope of the reconstructed hysteretic loop, computed after a 5 Hz low-pass filter and without the reversals. `sdof.py` verifies this with a system whose tangent stiffness is known.
+
+The option `--nodes 10` of `modidl_jax.py` replaces the networks by free values every 0.1 s.

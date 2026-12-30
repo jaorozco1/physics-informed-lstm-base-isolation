@@ -13,6 +13,7 @@ p.add_argument('--sens',default='',help='measured channels, e.g. 0,3,5 (0 roof, 
 p.add_argument('--ic',default='',help='lb|ub: f and xi start at the lower or upper bound');p.add_argument('--const',default='',help='f|xi|fxi constant within each window')
 p.add_argument('--rat',type=float,default=.2,help='displacement/acceleration weight ratio')
 p.add_argument('--clip',type=float,default=500.,help='global norm of the gradient clipping; the runs with --nm 3 --hd 128 use 1')
+p.add_argument('--nodes',type=int,default=0,help='replaces the networks by free nodal values every NODES samples, with linear interpolation')
 A=p.parse_args()
 import jax,jax.numpy as jnp,numpy as np,optax
 from jax import lax
@@ -51,7 +52,11 @@ def init_params(k):
     if A.ic:
         for m in q['m']: m['o']=jnp.array([-1.5,-3.]) if A.ic=='lb' else jnp.array([1.5,3.])
     q['c']=network(k[-1],nic,nm*nd) if A.phi!='fixed' else (jnp.concatenate([jnp.full((1,nd),.8),jnp.full((nm-1,nd),.2/max(nm-1,1))]) if nm>1 else jnp.ones((1,nd)))
+    if A.nodes:
+        nk=nw*W//A.nodes+2;lo=lambda y:float(np.log(y/(1-y)));q=dict(n=jnp.stack([jnp.concatenate([jnp.full((1,nk),float(np.arctanh(2*(X0[m]-.01)/.39-1))),jnp.full((1,nk),lo((F0[m]-B[m,0])/(B[m,1]-B[m,0])))]) for m in range(nm)]),c=jnp.stack([jnp.full((nd,nk),lo((v+2)/4)) for v in([.8]+[.2/max(nm-1,1)]*(nm-1) if nm>1 else [1.])]))
     return q
+def at_nodes(v,j):
+    t=j*W+jnp.arange(W);k=t//A.nodes;z=(t%A.nodes)/A.nodes;return v[...,k]*(1-z)+v[...,k+1]*z
 def init_state():
     z=(jnp.zeros(hd),jnp.zeros(hd))
     return dict(h=[z]*nm,hc=z,y=[(jnp.zeros(()),)*3]*nm,f=[jnp.full(W,v,jnp.float32) for v in F0],x=[jnp.full(W,v,jnp.float32) for v in X0],ph=jnp.zeros((nm,nd)),w=jnp.zeros(()))
@@ -61,13 +66,15 @@ def window(q,s,i,key):
     com=[Ugw[i]/mg,Gw[i],Ugw[j]/mg,Gw[j]];fs,xs,hs,ys,yy=[],[],[],[],[]
     for m in range(nm):
         X=jnp.stack(com+[pre[m][2]/ma,pre[m][0]/md,standardize(s['x'][m]),standardize(s['f'][m])],1)
-        r,h=forward(q['m'][m],X,s['h'][m],ks[m],.05)
+        if A.nodes: r,h=at_nodes(q['n'][m],j).T,s['h'][m]
+        else: r,h=forward(q['m'][m],X,s['h'][m],ks[m],.05)
         xi=(jnp.tanh(r[:,0])+1)/2*.39+.01;f=jax.nn.sigmoid(r[:,1])*(B[m,1]-B[m,0])+B[m,0]
         if 'f' in A.const: f=jnp.full(W,f.mean())
         if 'xi' in A.const: xi=jnp.full(W,xi.mean())
         sy,Y=newmark(f,xi,pp,s['y'][m]);fs.append(f);xs.append(xi);hs.append(h);ys.append(sy);yy.append(Y)
     hc=s['hc']
-    if A.phi=='fixed': ph=jnp.repeat(q['c'][:,:,None],W,2)
+    if A.nodes and A.phi!='fixed': ph=jax.nn.sigmoid(at_nodes(q['c'],j))*4-2
+    elif A.phi=='fixed': ph=jnp.repeat(q['c'][:,:,None],W,2)
     else:
         X=jnp.stack(com+[z for m in range(nm) for z in(pre[m][2]/ma,pre[m][0]/md,standardize(s['x'][m]),standardize(s['f'][m]))],1)
         r,hc=forward(q['c'],X,hc,ks[-1],.2 if A.phi=='free' else .0);ph=(jax.nn.sigmoid(r)*4-2).T.reshape(nm,nd,W)
@@ -91,7 +98,7 @@ def infer(q):
     def st(s,i): L,(s,O)=window(q,s,i,None);return s,(L,O)
     _,(L,O)=lax.scan(st,init_state(),jnp.arange(nw-1));return L.sum(),O
 key=jax.random.PRNGKey(A.seed);key,k=jax.random.split(key);q=init_params(k);o=opt.init(q);best=(1e30,q);H=[];t0=time.time()
-nom=f"{A.record}_{'sup' if A.superstructure else 'base'}_nm{nm}_hd{hd}_phi{A.phi}{A.lphi if A.phi=='smooth' else ''}_cnn{A.cnn}_s{A.seed}{'_sens'+A.sens.replace(',','') if A.sens else ''}{f'_w{W}' if W!=100 else ''}{'_ic'+A.ic if A.ic else ''}{'_const'+A.const if A.const else ''}{f'_rat{A.rat}' if A.rat!=.2 else ''}{A.tag}"
+nom=f"{A.record}_{'sup' if A.superstructure else 'base'}_nm{nm}_hd{hd}_phi{A.phi}{A.lphi if A.phi=='smooth' else ''}_cnn{A.cnn}_s{A.seed}{'_sens'+A.sens.replace(',','') if A.sens else ''}{f'_w{W}' if W!=100 else ''}{'_ic'+A.ic if A.ic else ''}{'_const'+A.const if A.const else ''}{f'_rat{A.rat}' if A.rat!=.2 else ''}{f'_nodes{A.nodes}' if A.nodes else ''}{A.tag}"
 def join(x): x=np.asarray(x);return np.moveaxis(x,0,-2).reshape(*x.shape[1:-1],-1)
 for e in range(A.ep):
     q,o,key,L=epoch(q,o,key);H.append(float(L))
