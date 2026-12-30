@@ -8,6 +8,9 @@ pip install -r requirements.txt
 python modidl_jax.py --record ICA140          # baseline: 2.5 to 12 min per record on a desktop CPU
 python slope_error.py runs/ICA140_base_nm2_hd64_phismooth0.2_cnn1_s0.npz
 python sweep_methods.py ICA140 DSI360         # DSI with a window of 3.6 s
+python figures.py                             # figures from the series in results/
+python table1.py run 4                        # all the runs of the sensitivity analysis, 4 at the same time
+python table1.py                              # summary of the available runs
 ```
 
 Records: `CNP100`, `LAC100`, `SP100`, `ICA50`, `ICA100`, `ICA140`.
@@ -16,11 +19,23 @@ Records: `CNP100`, `LAC100`, `SP100`, `ICA50`, `ICA100`, `ICA140`.
 |---|---|
 | `modidl_jax.py` | ModIDL (JAX): smoothness term of the mode shapes and options of the sensitivity analysis |
 | `slope_error.py` | NRMSE and error of the slope of the isolation loop for ModIDL |
+| `figures.py` | Responses, frequencies, damping ratios, mode shapes, isolation loops, and tangent stiffness |
+| `table1.py` | Sensitivity analysis: runs and summary table |
+| `results/` | Identified parameters and reconstructed responses of the six records: baseline configuration, seed 0 |
 | `sweep_methods.py` | Other methods with several window or memory lengths, same error |
 | `subspace.py`, `okid.py` | DSI (also used by RSI with a forgetting factor) and OKID-ERA |
 | `sfdd.py` | SFDD and STSFDD |
 | `frequency_domain.py` | STTF, wavelet FRF, SSI, segmented ARX, TVARX with B-splines |
 | `common.py`, `loop.py`, `data.py` | Choice of modes, reconstruction of the loop, records |
+
+Mean NRMSE of the six levels (standard deviation over the six records in parentheses), three runs per record:
+
+| Configuration | Acceleration | Displacement | Runs with a frequency at its limit |
+|---|---|---|---|
+| Baseline: two modes, hd = 64 | 0.085 (0.039) | 0.074 (0.039) | 0 of 18 |
+| Three modes, hd = 128, clipping of 1 (`--nm 3 --hd 128 --clip 1`) | 0.056 (0.011) | 0.040 (0.008) | 15 of 18 |
+
+A lower error does not imply a better identification: with three modes, the frequency of the second or third mode can stay at the limit of its range. Check it before using the identified parameters (column `at limit` of `table1.py`).
 
 | Method | `FAMILY` |
 |---|---|

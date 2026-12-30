@@ -35,4 +35,5 @@ Thumbs.db
 
 # Results of revision/
 revision/runs/
+revision/figures/
 revision/__pycache__/

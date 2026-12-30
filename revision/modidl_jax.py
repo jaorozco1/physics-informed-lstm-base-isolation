@@ -12,7 +12,7 @@ p.add_argument('--seed',type=int,default=0);p.add_argument('--tag',default='')
 p.add_argument('--sens',default='',help='measured channels, e.g. 0,3,5 (0 roof, 5 isolation level)');p.add_argument('--w',type=int,default=100)
 p.add_argument('--ic',default='',help='lb|ub: f and xi start at the lower or upper bound');p.add_argument('--const',default='',help='f|xi|fxi constant within each window')
 p.add_argument('--rat',type=float,default=.2,help='displacement/acceleration weight ratio')
-p.add_argument('--clip',type=float,default=500.,help='global norm of the gradient clipping; use 1 with --nm 3 --hd 128')
+p.add_argument('--clip',type=float,default=500.,help='global norm of the gradient clipping; the runs with --nm 3 --hd 128 use 1')
 A=p.parse_args()
 import jax,jax.numpy as jnp,numpy as np,optax
 from jax import lax
