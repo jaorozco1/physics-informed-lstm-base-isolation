@@ -33,9 +33,17 @@ Mean NRMSE of the six levels (standard deviation over the six records in parenth
 | Configuration | Acceleration | Displacement | Runs with a frequency at its limit |
 |---|---|---|---|
 | Baseline: two modes, hd = 64 | 0.085 (0.039) | 0.074 (0.039) | 0 of 18 |
+| Weight ratio = 0% (`--rat 0`) | 0.133 (0.117) | 0.411 (0.620) | 3 of 18 |
+| Weight ratio = 5% | 0.099 (0.067) | 0.185 (0.232) | 2 of 18 |
+| Weight ratio = 10% | 0.089 (0.042) | 0.087 (0.034) | 1 of 18 |
+| Weight ratio = 15% | 0.082 (0.033) | 0.077 (0.033) | 1 of 18 |
+| Weight ratio = 40% | 0.080 (0.030) | 0.057 (0.031) | 1 of 18 |
+| Weight ratio = 80% | 0.074 (0.026) | 0.041 (0.021) | 0 of 18 |
+| hd = 32 (`--hd 32`) | 0.107 (0.030) | 0.097 (0.038) | 0 of 18 |
+| hd = 128 (`--hd 128`) | 0.148 (0.140) | 0.145 (0.206) | 6 of 18 |
 | Three modes, hd = 128, clipping of 1 (`--nm 3 --hd 128 --clip 1`) | 0.056 (0.011) | 0.040 (0.008) | 15 of 18 |
 
-A lower error does not imply a better identification: with three modes, the frequency of the second or third mode can stay at the limit of its range. Check it before using the identified parameters (column `at limit` of `table1.py`).
+A lower error does not imply a better identification: in some configurations, a frequency can stay at the limit of its range. Check it before using the identified parameters (column `at limit` of `table1.py`).
 
 | Method | `FAMILY` |
 |---|---|
