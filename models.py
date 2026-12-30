@@ -81,16 +81,16 @@ class PhysicsInformedLSTM2(tf.keras.Model):
         # --- Frequency Calculation (Modified for 3 Modes) ---
         # The sigmoid function scales the output based on the specified mode.
         if self.mode == 1:
-            # Escala al rango [0.1, 1.5] Hz
+            # Scales to the range [0.1, 1.5] Hz
             freq_seq = tf.sigmoid(rf) * (1.5 - 0.1) + 0.1
         elif self.mode == 2:
-            # Escala al rango [1.5, 4.0] Hz
+            # Scales to the range [1.5, 4.0] Hz
             freq_seq = tf.sigmoid(rf) * (4.0 - 1.5) + 1.5
         elif self.mode == 3:
-            # Escala al rango [4.0, 10.0] Hz
+            # Scales to the range [4.0, 10.0] Hz
             freq_seq = tf.sigmoid(rf) * (10.0 - 4.0) + 4.0
         else:
-            # Caso por defecto o de error si se da un modo no soportado
+            # Default or error case if an unsupported mode is given
             freq_seq = tf.zeros_like(rf)
 
         return tf.concat([damp_seq, freq_seq], axis=-1), [h1, c1]

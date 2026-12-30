@@ -6,6 +6,10 @@
 
 **Journal:** Earthquake Engineering & Structural Dynamics (EESD)
 
+ModIDL is an optimization-based inverse solver. The weights of the LSTM networks are the unknowns of an optimization that is solved for each seismic record, constrained by the equations of motion. It is not a predictive model: every new record requires a new optimization.
+
+> **Which code to use.** The results of the revised manuscript are obtained with the codes in [`revision/`](revision/README.md): optimized implementation in JAX (2.5 to 12 min per record on a desktop CPU), smoothness term of the mode shapes, and eleven identification methods for comparison. The notebooks in the root folder are the original TensorFlow implementation of the first submission. They do not include the smoothness term and are kept for reference.
+
 ---
 
 ## Repository Contents
@@ -17,9 +21,9 @@
 ├── SDOF_aceleracion_promedio_tf.py  # Newmark time integration (TF)
 │
 ├── 01_CNN_feature_extraction.ipynb  # Generate CNN feature vectors from seismic data
-├── 02_train.ipynb                   # Train physics-informed LSTM (main notebook)
+├── 02_train.ipynb                   # Original implementation: optimization for one record
 ├── 03_inference.ipynb               # Load pre-trained weights and run inference
-├── 04_plots_paper.ipynb             # Reproduce all figures in the paper
+├── 04_plots_paper.ipynb             # Figures of the first submission
 │
 ├── data/
 │   ├── BI-BNCS_ICA100/  ← Ica station, 2007 Pisco (Peru) earthquake, 100% amplitude
@@ -45,7 +49,7 @@
 
 Each `data/` subfolder contains:
 - `a1.txt` – `a6.txt`: floor absolute accelerations (m/s², sampled at 200 Hz)
-- `d1.txt` – `d6.txt`: floor displacements (m)
+- `d1.txt` – `d6.txt`: floor displacements (m), obtained by double integration of the accelerations
 - `u.txt`: ground acceleration input (m/s²)
 - `du.txt`: ground displacement (m)
 - `lstm_features_*V2.npy`: pre-extracted CNN feature vector (see Step 3)
@@ -54,10 +58,11 @@ Each `data/` subfolder contains:
 
 ## EESD Data and Code Availability
 
-This repository meets **Tier 1 (Minimum Mandatory Standard)**:
+This repository meets **Tier 2 (Recommended Best Practice)**:
 - Test/validation data: included in `data/` (all six seismic cases)
 - Pre-trained weights for the main case: included in `results/`
-- Reviewer-ready runnable implementation: follow Steps 1–4 below
+- Full source code: `revision/` (revised manuscript), `models.py`, `process_window.py`, and `02_train.ipynb` (original implementation)
+- Reviewer-ready runnable implementation: `revision/README.md`, or Steps 1–4 below for the original implementation
 
 ---
 
@@ -75,12 +80,12 @@ pip install -r requirements.txt
 
 ---
 
-## Step-by-Step Instructions to Reproduce Key Results
+## Original Implementation: Step-by-Step Instructions
 
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/physics-informed-lstm-base-isolation.git
+git clone https://github.com/jaorozco1/physics-informed-lstm-base-isolation.git
 cd physics-informed-lstm-base-isolation
 ```
 
@@ -107,9 +112,9 @@ SEISMIC_CASE   = 'BI-BNCS_ICA100'
 RESULTS_FOLDER = 'BI-BNCS_ICA100_acc500_disp100_NM2_NDOF6_AV_Hiddim64'
 ```
 
-### Step 5 — Train from scratch
+### Step 5 — Optimize from scratch
 
-Open `02_train.ipynb`. The **USER SETTINGS** block at the top contains all parameters. Default settings reproduce the main paper case:
+Open `02_train.ipynb`. The **USER SETTINGS** block at the top contains all parameters. Default settings of the main case:
 
 ```python
 seismic_input      = "BI-BNCS_ICA100"   # seismic case in data/
@@ -127,7 +132,7 @@ To train a different case, change `seismic_input` to any folder name in `data/` 
 
 > **Note:** Training 7000 epochs takes approximately 2–4 hours on a modern GPU. Set `NUM_EPOCHS = 100` for a quick smoke test.
 
-### Step 6 — Reproduce paper figures
+### Step 6 — Figures of the first submission
 
 Open `04_plots_paper.ipynb` and run all cells. Figures are generated from the `.npz` result files in `results/`.
 
@@ -137,10 +142,10 @@ Open `04_plots_paper.ipynb` and run all cells. Figures are generated from the `.
 
 The method uses two coupled networks:
 
-- **`PhysicsInformedLSTM`** — one instance per mode; outputs instantaneous damping ratio ξ(t) and natural frequency ω(t) for each time window
-- **`PhysicsInformedLSTM_Contributions`** — outputs modal contribution factors φ(t) for each DOF
+- **`PhysicsInformedLSTM2`** — one instance per mode; outputs instantaneous damping ratio ξ(t) (0.01–0.40) and natural frequency f(t) at every time step. Frequency ranges: 0.10–1.50 Hz (mode 1), 1.50–4.00 Hz (mode 2), and 4.00–10.00 Hz (mode 3)
+- **`PhysicsInformedLSTM_Contributions`** — outputs the seismic-normalized mode shapes Φ(t) for each DOF
 
-Both are trained end-to-end via a physics-based loss that penalises discrepancies in reconstructed floor accelerations and displacements against measured responses. The SDOF Newmark integrator (`SDOF_aceleracion_promedio_tf.py`) is embedded inside the training loop and differentiable through `tf.function`.
+The weights are optimized with a physics-based loss that penalizes discrepancies in reconstructed floor accelerations and displacements against the measured responses. The CNN encodes the ground motion with fixed weights and is optional. The SDOF Newmark integrator (`SDOF_aceleracion_promedio_tf.py`) is embedded inside the training loop and differentiable through `tf.function`.
 
 ---
 
@@ -148,7 +153,7 @@ Both are trained end-to-end via a physics-based loss that penalises discrepancie
 
 If you use this code, please cite:
 
-> Orozco, J., Hernández, F., Astroza, R. (2025). *A Physics-Informed LSTM-Based System Identification Technique for Instantaneous Modal Parameters of Base-Isolated Structures under Seismic Excitation*. Earthquake Engineering & Structural Dynamics. (under review)
+> Orozco, J., Hernández, F., Astroza, R. (2026). *A Physics-Informed LSTM-Based System Identification Technique for Instantaneous Modal Parameters of Base-Isolated Structures under Seismic Excitation*. Earthquake Engineering & Structural Dynamics. (under review)
 
 ---
 
