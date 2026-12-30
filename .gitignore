@@ -32,3 +32,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Results of revision/
+revision/runs/
+revision/__pycache__/

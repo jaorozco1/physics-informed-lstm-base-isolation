@@ -29,6 +29,9 @@
 │   ├── BI-BNCS_SP100/   ← San Pedro station, 2010 Maule (Chile) earthquake
 │   └── BI-BNCS_LAC100/  ← LA City Terrace station, 1994 Northridge (CA) earthquake
 │
+├── revision/                        # Codes of the revised manuscript (see revision/README.md)
+│                                    #   optimized ModIDL (JAX) and eleven identification methods
+│
 └── results/
     └── BI-BNCS_ICA100_acc500_disp100_NM2_NDOF6_AV_Hiddim64/
         ├── best_model_mode1_*.weights.h5   ← Pre-trained weights (Mode 1)
@@ -37,6 +40,8 @@
         ├── results_*.npz                   ← Saved predictions and true values
         └── losses_*.npz                    ← Training loss history
 ```
+
+> The channels of the ICA records are stored in the opposite order to those of CNP100, LAC100, and SP100 (in ICA50, ICA100, and ICA140, `a1` and `d1` are the roof; in the others, `a6` and `d6`). `revision/data.py` corrects it.
 
 Each `data/` subfolder contains:
 - `a1.txt` – `a6.txt`: floor absolute accelerations (m/s², sampled at 200 Hz)
