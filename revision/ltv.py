@@ -1,7 +1,8 @@
 """Linear time-varying system with known frequencies, damping ratios, and mode shapes (Section 4.13 of the revised manuscript).
 Two modes and six levels. The response is computed with RK4 and dt/8, not with the Newmark scheme of ModIDL.
 python ltv.py generate          writes runs/sint_<record>l.npz (slow trend) and runs/sint_<record>o.npz (trend and oscillation in each cycle),
-                                and runs/sint_<record>n.npz (slow trend with noise)
+                                and runs/sint_<record>n.npz (slow trend with noise),
+                                and runs/sint_<record>m.npz (trend and oscillation in each cycle, with noise)
 python modidl_jax.py --record sint_SP100o --seed 0            identification (add --const fxi for constant parameters per window)
 python ltv.py evaluate          median errors and correlation of the identified parameters during strong motion
 """
@@ -28,12 +29,13 @@ def generate(c,tag):
         Y.append(o[:,0]);A.append(o[:,1])
     d=PHI.T@np.array(Y);a=PHI.T@np.array(A)+ug
     os.makedirs('runs',exist_ok=True);np.savez(f'runs/sint_{c}{tag}.npz',d=d,a=a,f=f,xi=x,phi=PHI,u=ug,g=g)
-def noise(c):
+def noise(c,base='l',tag='n',seed=0):
     """White noise with an rms of 5% in the accelerations; its double integral, high-pass filtered at 0.15 Hz, is added to the displacements."""
-    R=dict(np.load(f'runs/sint_{c}l.npz'));r=np.random.default_rng(RECORDS.index(c));a=R['a'];e=r.normal(size=a.shape)*.05*a.std(1,keepdims=True);N=a.shape[1]
+    R=dict(np.load(f'runs/sint_{c}{base}.npz'));r=np.random.default_rng(seed+RECORDS.index(c));a=R['a'];e=r.normal(size=a.shape)*.05*a.std(1,keepdims=True);N=a.shape[1]
     F=np.fft.rfftfreq(2*N,dt);H=np.where(F>.15,-1/(2*np.pi*np.maximum(F,1e-9))**2,0);y=np.fft.irfft(np.fft.rfft(e,2*N)*H,2*N)[:,:N]
-    R['a']=a+e;R['d']=R['d']+sosfiltfilt(butter(4,.15,'high',fs=100,output='sos'),y);np.savez(f'runs/sint_{c}n.npz',**R)
+    R['a']=a+e;R['d']=R['d']+sosfiltfilt(butter(4,.15,'high',fs=100,output='sos'),y);np.savez(f'runs/sint_{c}{tag}.npz',**R)
 def evaluate(c,tag):
+    if not os.path.exists(f'runs/sint_{c}{tag}.npz'):return
     R=np.load(f'runs/sint_{c}{tag}.npz')
     for s in range(3):
         p=f'runs/sint_{c}{tag}_base_nm2_hd64_phismooth0.2_cnn1_s{s}.npz'
@@ -42,5 +44,5 @@ def evaluate(c,tag):
         print(f'{c}{tag} run {s}: f1 {100*np.median(abs(f[0]/F[0]-1)):.1f}% (r {np.corrcoef(f[0],F[0])[0,1]:.2f}), xi1 {100*np.median(abs(x[0]-X[0])):.1f} points (r {np.corrcoef(x[0],X[0])[0,1]:.2f}), f2 {100*np.median(abs(f[1]/F[1]-1)):.1f}%')
 if __name__=='__main__':
     for c in sys.argv[2:] or RECORDS:
-        if sys.argv[1]=='generate':generate(c,'l');generate(c,'o');noise(c)
-        else:[evaluate(c,tag) for tag in 'lon']
+        if sys.argv[1]=='generate':generate(c,'l');generate(c,'o');noise(c);noise(c,'o','m',100)
+        else:[evaluate(c,tag) for tag in 'lonm']
