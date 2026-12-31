@@ -8,7 +8,7 @@
 
 ModIDL is an optimization-based inverse solver. The weights of the LSTM networks are the unknowns of an optimization that is solved for each seismic record, constrained by the equations of motion. It is not a predictive model: every new record requires a new optimization.
 
-> **Which code to use.** The results of the revised manuscript are obtained with the codes in [`revision/`](revision/README.md): optimized implementation in JAX (2.5 to 12 min per record on a desktop CPU), smoothness term of the mode shapes, and eleven identification methods for comparison. The notebooks in the root folder are the original TensorFlow implementation of the first submission. They do not include the smoothness term and are kept for reference.
+> **Which code to use.** The results of the revised manuscript are obtained with the codes in [`revision/`](revision/README.md): optimized implementation in JAX (3 to 18 min per record on one thread of a desktop CPU), smoothness term of the mode shapes, and eleven identification methods for comparison. The notebooks in the root folder are the original TensorFlow implementation of the first submission. They do not include the smoothness term and are kept for reference.
 
 ---
 

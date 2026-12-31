@@ -6,14 +6,14 @@ import os,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from data import nrmse
-RECORDS=['CNP100','LAC100','SP100','ICA50','ICA100','ICA140'];CLIP='--nm 3 --hd 128 --clip 1 --tag _clip1'
+RECORDS=['CNP100','LAC100','SP100','ICA50','ICA100','ICA140']
 BASE='nm2_hd64_phismooth0.2_cnn1_s%d'
 CASES=[('Baseline: 2 modes, hd = 64, mode-shape weight = 0.2','',BASE)]
 CASES+=[(f'Displacement/acceleration weight ratio = {100*float(r):g}%',f'--rat {r}',BASE+f'_rat{float(r)}') for r in('0','0.05','0.1','0.15','0.4','0.8')]
 CASES+=[('Initial conditions at the lower bound','--ic lb',BASE+'_iclb'),('Initial conditions at the upper bound','--ic ub',BASE+'_icub'),('Three measured levels','--sens 0,3,5',BASE+'_sens035')]
 CASES+=[(f'Number of modes = {n}',f'--nm {n}',BASE.replace('nm2',f'nm{n}')) for n in(1,3)]+[(f'hd = {h}',f'--hd {h}',BASE.replace('hd64',f'hd{h}')) for h in(32,128)]
 CASES+=[('Mode-shape weight = 0','--phi free','nm2_hd64_phifree_cnn1_s%d')]+[(f'Mode-shape weight = {w}',f'--lphi {w}',BASE.replace('0.2',f'{float(w)}')) for w in('0.02','2')]
-CASES+=[(f'Window of {w} steps',f'--w {w}',BASE+f'_w{w}') for w in(50,200)]+[('Without CNN','--cnn 0',BASE.replace('cnn1','cnn0')),('3 modes, hd = 128, clipping of 1',CLIP,'nm3_hd128_phismooth0.2_cnn1_s%d_clip1')]
+CASES+=[(f'Window of {w} steps',f'--w {w}',BASE+f'_w{w}') for w in(50,200)]+[('Without CNN','--cnn 0',BASE.replace('cnn1','cnn0')),('3 modes, hd = 128','--nm 3 --hd 128','nm3_hd128_phismooth0.2_cnn1_s%d')]
 LIM=np.array([[.1,1.5],[1.5,4],[4,10]])
 def at_limit(z):
     """True if a frequency stays within 1% of its limits for more than half of the strong motion (5 to 95% of the roof energy)."""

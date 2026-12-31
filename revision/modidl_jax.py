@@ -12,7 +12,9 @@ p.add_argument('--seed',type=int,default=0);p.add_argument('--tag',default='')
 p.add_argument('--sens',default='',help='measured channels, e.g. 0,3,5 (0 roof, 5 isolation level)');p.add_argument('--w',type=int,default=100)
 p.add_argument('--ic',default='',help='lb|ub: f and xi start at the lower or upper bound');p.add_argument('--const',default='',help='f|xi|fxi constant within each window')
 p.add_argument('--rat',type=float,default=.2,help='displacement/acceleration weight ratio')
-p.add_argument('--clip',type=float,default=500.,help='global norm of the gradient clipping; the runs with --nm 3 --hd 128 use 1')
+p.add_argument('--clip',type=float,default=1.,help='global norm of the gradient clipping (500 in the first submission; some runs of LAC100 did not converge with it)')
+p.add_argument('--ranges',type=float,default=1.,help='factor applied to the limits of the frequency ranges')
+p.add_argument('--f0',default='',help='initial frequencies in Hz, e.g. 0.5,2.5')
 p.add_argument('--nodes',type=int,default=0,help='replaces the networks by free nodal values every NODES samples, with linear interpolation')
 A=p.parse_args()
 import jax,jax.numpy as jnp,numpy as np,optax
@@ -21,6 +23,8 @@ from data import load_record,nrmse,FS
 W=A.w;acc,dis,ug,g=load_record(A.record,A.superstructure);_m=len(ug)//W*W;acc,dis,ug,g=acc[:,:_m],dis[:,:_m],ug[:_m],g[:_m]; nd=len(acc); nm=A.nm; hd=A.hd; dt=1/FS
 B=np.array([[.1,1.5],[1.5,4.],[4.,10.]])[:nm] if not A.superstructure else np.array([[.8,4.],[4.,12.],[12.,25.]])[:nm]
 F0=np.array([1.2,3.25,5.])[:nm] if not A.superstructure else B.mean(1); X0=np.array([.05,.025,.02])[:nm]
+B=B*A.ranges
+if A.f0:F0=np.array([float(q) for q in A.f0.split(',')])
 SE=np.array([int(c) for c in A.sens.split(',')]) if A.sens else np.arange(nd)
 if A.ic: F0=B[:,0 if A.ic=='lb' else 1];X0=np.full(nm,.01 if A.ic=='lb' else .4)
 nw=len(ug)//W; ma,md,mg,mc=abs(acc[SE]).max(),abs(dis[SE]).max(),abs(ug).max(),abs(g).max()
