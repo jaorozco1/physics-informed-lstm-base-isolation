@@ -21,7 +21,7 @@ Records: `CNP100`, `LAC100`, `SP100`, `ICA50`, `ICA100`, `ICA140`.
 | `slope_error.py` | NRMSE and error of the slope of the isolation loop for ModIDL |
 | `sdof.py` | SDOF system with an exact tangent stiffness: generation of the records, evaluation of ModIDL, and imposed tangent frequency (instructions in the file) |
 | `ltv.py` | Linear system with known time-varying frequencies and damping ratios: generation of the records and errors of the identified parameters |
-| `direct_displacement.py` | Integrated displacement of the isolation layer against the direct measurement (GPS stations of the foundation and transducer of the table, public in DesignSafe) |
+| `direct_displacement.py` | Integrated displacement of the isolation layer, and error of ModIDL, against the unprocessed GPS positions of the foundation and the transducer of the table (public in DesignSafe) |
 | `figures.py` | Responses, frequencies, damping ratios, mode shapes, isolation loops, and tangent stiffness |
 | `table1.py` | Sensitivity analysis: runs and summary table |
 | `results/` | Identified parameters and reconstructed responses of the six records: baseline configuration, seed 0 |
